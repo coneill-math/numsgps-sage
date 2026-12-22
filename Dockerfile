@@ -32,9 +32,18 @@ RUN sudo apt-get update \
     unzip \
     sudo \
     python3-pip
-RUN pip3 install setuptools
+# RUN pip3 install setuptools
 
-RUN sudo apt-get install -y normaliz
+# RUN sudo apt-get install -y normaliz
+ENV NMZ_PREFIX="/usr/local"
+RUN curl -L https://github.com/Normaliz/Normaliz/releases/download/v3.11.1/normaliz-3.11.1.tar.gz --output "/home/sage/normaliz-3.11.1.tar.gz" && \
+	tar -xvf "/home/sage/normaliz-3.11.1.tar.gz" -C "/home/sage" && \
+	cd /home/sage/normaliz-3.11.1 && \
+	mkdir -p local/bin && \
+	sudo -E bash -x ./install_normaliz.sh
+
+RUN cd /home/sage/normaliz-3.11.1 && \
+	sudo -E ./install_pynormaliz.sh
 
 # install Macaulay2
 # the following is mostly pulled from the Macaulay2 Dockerfile
@@ -48,14 +57,14 @@ ENV PATH="${PATH}:/usr/libexec/Macaulay2/bin"
 
 RUN GAP_INSTALL_DIR=`sudo find / -name "GAPDoc*" | head -n 1 | xargs dirname`/../..; \
 	\
-	curl -L https://github.com/gap-packages/numericalsgps/releases/download/v1.4.0/NumericalSgps-1.4.0.tar.gz --output "${GAP_INSTALL_DIR}/NumericalSgps.tar.gz"; \
+	curl -L https://github.com/gap-packages/numericalsgps/releases/download/v1.5.0/NumericalSgps-1.5.0.tar.gz --output "${GAP_INSTALL_DIR}/NumericalSgps.tar.gz"; \
 	tar -xvf "${GAP_INSTALL_DIR}/NumericalSgps.tar.gz" -C "${GAP_INSTALL_DIR}"; \
 	\
-	curl -L https://github.com/gap-packages/singular/releases/download/v2022.09.23/singular-2022.09.23.tar.gz --output "${GAP_INSTALL_DIR}/singular-2022.09.23.tar.gz"; \
-	tar -xvf "${GAP_INSTALL_DIR}/singular-2022.09.23.tar.gz" -C "${GAP_INSTALL_DIR}"; \
+	curl -L https://github.com/gap-packages/singular/releases/download/v2026.05.05/singular-2026.05.05.tar.gz --output "${GAP_INSTALL_DIR}/singular.tar.gz"; \
+	tar -xvf "${GAP_INSTALL_DIR}/singular.tar.gz" -C "${GAP_INSTALL_DIR}"; \
 	\
-	curl -L https://github.com/gap-packages/NormalizInterface/releases/download/v1.4.1/NormalizInterface-1.4.1.tar.gz --output "${GAP_INSTALL_DIR}/NormalizInterface-1.4.1.tar.gz"; \
-	tar -xvf "${GAP_INSTALL_DIR}/NormalizInterface-1.4.1.tar.gz" -C "${GAP_INSTALL_DIR}"; \
+	curl -L https://github.com/gap-packages/NormalizInterface/releases/download/v1.5.1/NormalizInterface-1.5.1.tar.gz --output "${GAP_INSTALL_DIR}/NormalizInterface-1.5.1.tar.gz"; \
+	tar -xvf "${GAP_INSTALL_DIR}/NormalizInterface-1.5.1.tar.gz" -C "${GAP_INSTALL_DIR}"; \
 	\
 	sudo apt-get install -y graphviz; \
 	curl -L https://github.com/gap-packages/io/releases/download/v4.9.1/io-4.9.1.tar.gz --output "${GAP_INSTALL_DIR}/io.tar.gz"; \
@@ -78,15 +87,15 @@ RUN GAP_INSTALL_DIR=`sudo find / -name "GAPDoc*" | head -n 1 | xargs dirname`/..
 	tar -xvf "${GAP_INSTALL_DIR}/crypting.tar.gz" -C "${GAP_INSTALL_DIR}"; \
 	cd "/home/sage/sage/local/lib/gap/pkg/crypting-0.10.5" && ./configure && make; \
 	\
-	curl -L https://github.com/gap-packages/JupyterKernel/releases/download/v1.5.1/JupyterKernel-1.5.1.tar.gz --output "${GAP_INSTALL_DIR}/JupyterKernel.tar.gz"; \
-	tar -xvf "${GAP_INSTALL_DIR}/JupyterKernel.tar.gz" -C "${GAP_INSTALL_DIR}"; \
+	curl -L https://github.com/gap-packages/JupyterKernel/releases/download/v1.5.1/JupyterKernel-1.5.1.tar.gz --output "${GAP_INSTALL_DIR}/JupyterKernel-1.5.1.tar.gz"; \
+	tar -xvf "${GAP_INSTALL_DIR}/JupyterKernel-1.5.1.tar.gz" -C "${GAP_INSTALL_DIR}"; \
 	cd /home/sage
 ENV PATH="${PATH}:/home/sage/sage/local/lib/gap/pkg/JupyterKernel/bin"
 
 RUN sage -c "gap_reset_workspace()"
 
 # set up NormalizInterface by compiling a special Normaliz
-RUN cd "/home/sage/sage/local/lib/gap/pkg/NormalizInterface-1.4.1" && \
+RUN cd "/home/sage/sage/local/lib/gap/pkg/NormalizInterface-1.5.1" && \
 	./prerequisites.sh && \
 	./configure && \
 	make
@@ -109,19 +118,22 @@ RUN sudo apt-get install -y 4ti2 topcom libnauty-dev libeantic-dev
 # in the future, may need to specify version for given normaliz version
 RUN sage -pip install pynormaliz
 
+
 # add M2 to Jupyter
-RUN git clone https://github.com/coneill-math/macaulay2-jupyter-kernel.git && \
-    cd macaulay2-jupyter-kernel && \
-    sage -pip install . && \
-    sage --python3 -m m2_kernel.install && \
-    cd .. \
-    rm -rf macaulay2-jupyter-kernel
+RUN sage -pip install macaulay2-jupyter-kernel
+RUN sudo sage --python3 -m m2_kernel install
+# RUN git clone https://github.com/coneill-math/macaulay2-jupyter-kernel.git && \
+#     cd macaulay2-jupyter-kernel && \
+#     sage -pip install . && \
+#     sage --python3 -m m2_kernel.install && \
+#     cd .. \
+#     rm -rf macaulay2-jupyter-kernel
 
 # install RISE for slideshows
 RUN sage --pip install RISE
 
 # needed for Vadim to run custom Gosper and WZ functionality
-RUN sage -pip install --no-build-isolation git+https://github.com/mkauers/ore_algebra.git
+# RUN sage -pip install --no-build-isolation git+https://github.com/mkauers/ore_algebra.git
 
 
 # make horizontal scrolling work
